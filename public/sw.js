@@ -1,5 +1,6 @@
-const CACHE = 'saputra-shell-v2';
-const SHELL = ['/', '/manifest.webmanifest', '/manus-routes.json'];
+const CACHE = 'saputra-shell-v3';
+const ROOT = new URL('./', self.registration.scope).href;
+const SHELL = [ROOT, new URL('manifest.webmanifest', ROOT).href, new URL('manus-routes.json', ROOT).href];
 self.addEventListener('install', event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', event => {
@@ -10,11 +11,11 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(request).then(response => {
       if (response.ok) caches.open(CACHE).then(cache => cache.put(request, response.clone()));
       return response;
-    }).catch(() => caches.match(request).then(cached => cached || caches.match('/'))));
+    }).catch(() => caches.match(request).then(cached => cached || caches.match(ROOT))));
     return;
   }
   event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
     if (response.ok) caches.open(CACHE).then(cache => cache.put(request, response.clone()));
     return response;
-  }).catch(() => caches.match('/'))));
+  }).catch(() => caches.match(ROOT))));
 });
